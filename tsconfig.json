@@ -1,33 +1,19 @@
 {
-    "compileOnSave": false,
     "compilerOptions": {
+        "lib": ["ESNext", "DOM"],
+        "target": "ESNext",
+        "module": "Preserve",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
         "allowJs": true,
+        "noEmit": true,
+        "esModuleInterop": true,
         "allowSyntheticDefaultImports": true,
-        "baseUrl": "./",
-        "outDir": "./build/",
-        "sourceMap": false,
-        "declaration": false,
-        "module": "commonjs",
-        "moduleResolution": "node",
-        "emitDecoratorMetadata": true,
-        "experimentalDecorators": true,
-        "importHelpers": true,
         "resolveJsonModule": true,
-        "target": "es2019",
-        "typeRoots": [
-            "node_modules/@types"
-        ],
-        "lib": [
-            "es2020",
-            "dom"
-        ]
+        "skipLibCheck": true,
+        "strict": false,
+        "types": ["bun"]
     },
-    "include": [
-        "**/**.js",
-        "**/**.ts",
-        "**/**.json"
-    ],
-    "exclude": [
-        ".eslintrc.json"
-    ]
+    "include": ["src/**/*.ts", "scripts/**/*.ts"],
+    "exclude": ["node_modules", "build"]
 }

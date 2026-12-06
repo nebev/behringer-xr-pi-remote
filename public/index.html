@@ -1,104 +1,102 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-    <script src="/socket.io/socket.io.js"></script>
-    <script defer src="./js/alpine.min.js"></script>
-    <script defer src="./js/lodash.min.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1b1d20">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>In-Ear Mixing</title>
     <link rel="stylesheet" href="./css/style.css">
-    <meta name="viewport" content="width=device-width, user-scalable=no">
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="./js/mixer.js"></script>
+    <script defer src="./js/alpine.min.js"></script>
 </head>
 
-<body>
-    <div x-data>
-        <template x-if="!$store.shownBus.channels">
-            <template x-if="Object.keys($store.mixerState.buses).length > 0">
-                <div class="bus-selection-container">
-                    <h1>Choose a Bus</h1>
-                    <div class="bus-selection">
-                        <template x-for="busNum in Object.keys($store.mixerState.buses)">
-                            <button
-                                x-on:click="selectBus(busNum)"
-                                x-text="$store.mixerState.buses[busNum].name || 'Bus ' + busNum"
-                                :class="{ ['c'+$store.mixerState.buses[busNum].color]: true }"
-                            ></button>
-                        </template>
-                    </div>
-                </div>
-            </template>
-            <template x-if="Object.keys($store.mixerState.buses).length === 0">
-                <h1>Waiting for Mixer</h1>
-            </template>
+<body x-data="mixerApp()" :class="{ wing: isWing }">
 
+    <header class="titlebar">
+        <template x-if="bus">
+            <button class="icon-button" @click="resetBus()" aria-label="Back to bus list">
+                <svg><use href="img/icons.svg#back"></use></svg>
+            </button>
+        </template>
+        <h1 :class="bus ? 'bus-title ' + colorClass(bus.color) : ''"
+            x-text="bus ? busName(selectedBus) : (ready ? 'Choose your mix' : 'In-Ear Mixing')"></h1>
+        <span class="status" :class="{ offline: !connected }" x-show="!connected">Offline</span>
+        <template x-if="fullscreenSupported">
+            <button class="icon-button" onclick="toggleFullscreen()" aria-label="Toggle fullscreen">
+                <svg><use href="img/icons.svg#fullscreen"></use></svg>
+            </button>
+        </template>
+    </header>
+
+    <main>
+        <!-- Waiting -->
+        <template x-if="!ready">
+            <div class="waiting">
+                <div class="spinner"></div>
+                <p x-text="connected ? 'Waiting for mixer…' : 'Connecting…'"></p>
+            </div>
         </template>
 
-
-
-        <template  x-if="$store.shownBus.channels">
-        <div class="mixer">
-            <div class="titlebar">
-                <button x-on:click="resetBus()">Back</button>
-                <div class="spacer"></div>
-                <h1
-                    x-text="$store.mixerState.buses[$store.userState.selectedBus].name || 'Bus ' + $store.userState.selectedBus"
-                    :class="{ ['c'+$store.mixerState.buses[$store.userState.selectedBus].color]: true }"
-                ></h1>
-                <div class="spacer"></div>
+        <!-- Bus picker -->
+        <template x-if="ready && !bus">
+            <div class="bus-selection">
+                <template x-for="busNum in busList" :key="busNum">
+                    <button class="bus-card" :class="colorClass(state.buses[busNum].color)" @click="selectBus(busNum)">
+                        <template x-if="icon(state.buses[busNum].icon)">
+                            <svg class="icon"><use :href="'img/icons.svg#' + icon(state.buses[busNum].icon)"></use></svg>
+                        </template>
+                        <span x-text="busName(busNum)"></span>
+                    </button>
+                </template>
             </div>
-            <div class="channel-container">
-                <template x-for="channelNum in Object.keys($store.mixerState.channels)">
-                    <div class="channel">
+        </template>
 
-                        <p :class="{ 'channel-name': true, name: true, ['c'+$store.mixerState.channels[channelNum].color]: true }"
-                            x-text="$store.mixerState.channels[channelNum].name || 'Ch ' + channelNum"></p>
-                        <div class="meter">
-                            <template x-if="$store.meters[channelNum] >= 0.05">
-                                <div class="meter-bar" :style="{ width: $store.meters[channelNum]*100 + '%' }"></div>
+        <!-- Channels for the chosen bus -->
+        <template x-if="ready && bus">
+            <div class="channel-container">
+                <template x-for="ch in channelList" :key="ch">
+                    <div class="channel" :class="{ muted: isMuted(ch), 'send-off': isSendOff(ch) }">
+                        <div class="channel-name" :class="colorClass(state.channels[ch].color)">
+                            <template x-if="icon(state.channels[ch].icon)">
+                                <svg class="icon"><use :href="'img/icons.svg#' + icon(state.channels[ch].icon)"></use></svg>
                             </template>
+                            <span x-text="channelName(ch)"></span>
                         </div>
-                        <ul>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                            <li></li>
-                        </ul>
-                        <pre x-text="JSON.stringify($store.mixerState.channels[channelNum])"></pre>
-                        <input class="slider" orient="vertical" type="range" min="0" max="1" step="0.01"
-                            x-model="$store.mixerState.buses[$store.userState.selectedBus].channels[channelNum].level"
-                            x-on:input.change="updateBusVolumeDB($store.userState.selectedBus, channelNum, $event.target.value)" />
-                        <template x-if="$store.mixerState.channels[channelNum].on === false">
-                            <h4 class="muted">Muted</h4>
-                        </template>
-                        <template x-if="$store.mixerState.channels[channelNum].on !== false">
-                            <h4 x-text="$store.mixerState.buses[$store.userState.selectedBus].channels[channelNum].level"></h4>
-                        </template>
-                        </h4>
+                        <div class="value">
+                            <template x-if="isMuted(ch)"><span class="badge">Muted</span></template>
+                            <template x-if="!isMuted(ch) && isSendOff(ch)"><span class="badge">Send off</span></template>
+                            <span x-text="dbText(ch)"></span>
+                        </div>
+                        <div class="meter"><div class="meter-bar" :style="`transform: scaleX(${meterWidth(ch)})`"></div></div>
+                        <button class="nudge minus" @click="nudge(ch, -1)" :aria-label="'Lower ' + channelName(ch) + ' by 1 dB'">−</button>
+                        <input class="slider" type="range" min="0" max="1" step="0.005"
+                            :value="level(ch)"
+                            :style="'--fill:' + (level(ch) * 100) + '%'"
+                            @input="setLevel(ch, $event.target.value)"
+                            :aria-label="channelName(ch) + ' level'">
+                        <button class="nudge plus" @click="nudge(ch, 1)" :aria-label="'Raise ' + channelName(ch) + ' by 1 dB'">+</button>
                     </div>
                 </template>
             </div>
-        </div>
         </template>
+    </main>
 
-    </div>
-    <div class="fullscreen-container">
-        <a onClick="openFullscreen()" href="#">
-            <img src="./img/fullscreen.png" alt="fullscreen">
-        </a>
-    </div>
-
-
-
-    <script src="./js/mixer.js"></script>
+    <template x-if="ready && bus && (hiddenCount > 0 || showAll)">
+        <footer class="footer">
+            <button class="link-button" @click="toggleShowAll()"
+                x-text="showAll ? 'Hide unnamed channels' : `Show ${hiddenCount} unnamed channel${hiddenCount === 1 ? '' : 's'}`"></button>
+        </footer>
+    </template>
+    <template x-if="ready && !bus && (Object.keys(state.buses).length > busList.length || showAll)">
+        <footer class="footer">
+            <button class="link-button" @click="toggleShowAll()" x-text="showAll ? 'Hide unnamed buses' : 'Show all buses'"></button>
+        </footer>
+    </template>
 </body>
 
 </html>

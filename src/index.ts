@@ -1,6 +1,7 @@
 const _ = require("lodash");
 import { logger } from './log';
-import { BehingerMixer } from './behringer';
+import { BaseMixer } from './mixers/base';
+import { detectMixer } from './mixers/detect';
 const fs = require('fs');
 const prompt = require('prompt-sync')();
 const os = require('os');
@@ -16,11 +17,13 @@ let udpRemotePort = process.env.UDP_REMOTE_PORT || 10024;
 const udpLocalPort = process.env.UDP_LOCAL_PORT || 57121;
 
 // Search for some config files
-['../config.json', `${os.homedir()}/behringer-remote.json`, `${os.homedir()}/.behringer-remote.json`].forEach((path) => {
+// The first one found wins: ./config.json, then ~/behringer-remote.json, then ~/.behringer-remote.json
+[`${process.cwd()}/config.json`, `${os.homedir()}/behringer-remote.json`, `${os.homedir()}/.behringer-remote.json`].forEach((path) => {
+    if (config) { return; }
     logger.debug(`Checking for config file at ${path}`);
     if (fs.existsSync(path)) {
         logger.info(`Found config file at ${path}`);
-        config = require(path);
+        config = JSON.parse(fs.readFileSync(path, 'utf8'));
         if (config.udpRemotePort) {
             udpRemotePort = config.udpRemotePort;
         }
@@ -29,7 +32,7 @@ const udpLocalPort = process.env.UDP_LOCAL_PORT || 57121;
 
 if (!config) {
   // We need to prompt for an IP address
-  logger.info('No config.json found. Please enter the IP address of your Behringer X12/X16/XR18/X32 mixer');
+  logger.info('No config.json found. Please enter the IP address of your Behringer XR12/XR16/XR18/X32/WING mixer');
   const ipToValidate = prompt('Enter the IP address of your mixer: ');
   const ipRegex = /^([0-9]{1,3}\.){3}[0-9]{1,3}$/;
   if (!ipRegex.test(ipToValidate)) {
@@ -37,7 +40,7 @@ if (!config) {
     process.exit(1);
   }
 
-  udpRemotePort = prompt('Enter the port of your mixer (10024): ', 10024);
+  udpRemotePort = parseInt(prompt('Enter the OSC port of your X32/XR mixer, or press enter if it is a WING (10024): ', '10024'), 10);
   config = {
     mixerIP: ipToValidate,
   };
@@ -52,45 +55,70 @@ const server = http.createServer(app);
 const { Server } = require("socket.io");
 const io = new Server(server);
 
-const mixer = new BehingerMixer({
+let mixer: BaseMixer | null = null;
+
+const sendMixerState = () => {
+    logger.silly('Mixer state updated');
+    io.emit('mixerState', mixer.mixerState);
+};
+
+const sendMeters = (meters) => {
+    io.volatile.emit('meters', meters);
+};
+
+detectMixer({
+    ...config,
     mixerIP,
-    udpRemotePort,
-    udpLocalPort,
+    udpRemotePort: Number(udpRemotePort),
+    udpLocalPort: Number(udpLocalPort),
+    wingMeterPort: Number(process.env.WING_METER_PORT || config.wingMeterPort || 0),
+}).then((detected) => {
+    mixer = detected;
+    mixer.eventEmitter.on('mixerState', _.debounce(sendMixerState, 250, { 'maxWait': 1000 }));
+    // Throttle rather than debounce: meters arrive continuously, so a debounce would never fire
+    mixer.eventEmitter.on('meters', _.throttle(sendMeters, 100));
+    mixer.start();
+}).catch((err) => {
+    logger.error(err.message);
+    logger.error(`Exiting in 5 seconds...`);
+    setTimeout(() => process.exit(1), 5000);
 });
 
-
-const sendMixerState = async () => {
-    logger.debug('Mixer state updated');
-    const sockets = await io.fetchSockets();
-    sockets.forEach(socket => {
-        socket.emit('mixerState', mixer.mixerState);
-    });
-};
-
-const sendMeters = async (meters) => {
-    const sockets = await io.fetchSockets();
-    sockets.forEach(socket => {
-        socket.emit('meters', meters);
-    });
-};
-
-
-mixer.eventEmitter.on('mixerState', _.debounce(sendMixerState, 250, { 'maxWait': 1000 }));
-mixer.eventEmitter.on('meters', _.debounce(sendMeters, 50));
-
-app.use(express.static('public'))
+// Web UI. A compiled release binary carries the files inside it (see scripts/build.ts);
+// otherwise they're served from the public/ folder.
+const embeddedAssets: Record<string, string> | undefined = (globalThis as any).__EMBEDDED_ASSETS;
+if (embeddedAssets) {
+  app.get('*', async (req, res, next) => {
+    const urlPath = req.path === '/' ? '/index.html' : req.path;
+    const file = embeddedAssets[urlPath];
+    if (!file) { return next(); }
+    res.type(urlPath.substring(urlPath.lastIndexOf('.')));
+    res.send(Buffer.from(await Bun.file(file).arrayBuffer()));
+  });
+} else {
+  app.use(express.static(require('path').join(__dirname, '..', 'public')));
+}
 
 // Websocket listeners
 io.on('connection', (socket) => {
   logger.debug('WebSocket user connected');
-  socket.emit('mixerState', mixer.mixerState);
+  if (mixer) {
+    socket.emit('mixerState', mixer.mixerState);
+    mixer.subscribeToMeters();
+  }
 
   socket.on('getBusVolumes', (busNo) => {
-    // TODO: Debounce
-    mixer.requestBusLevels([busNo]);
+    const bus = parseInt(busNo, 10);
+    if (!mixer || !(bus >= 1 && bus <= mixer.busCount)) { return; }
+    mixer.requestBusLevels([bus]);
   });
 
   socket.on('updateBusVolume', ({bus, channel, volume}) => {
+    bus = parseInt(bus, 10);
+    channel = parseInt(channel, 10);
+    volume = Number(volume);
+    if (!mixer || !(bus >= 1 && bus <= mixer.busCount) || !(channel >= 1 && channel <= mixer.channelCount)) { return; }
+    if (!(volume >= 0 && volume <= 1)) { return; }
     mixer.updateBusChannelVolume(bus, channel, volume);
   });
 });
@@ -102,7 +130,7 @@ io.on('disconnect', (socket) => {
 // Every 10 seconds, check if there are any sockets connected. If so, we want to show meter levels
 setInterval(async () => {
     const sockets = await io.fetchSockets();
-    if (sockets.length > 0) {
+    if (mixer && sockets.length > 0) {
         mixer.subscribeToMeters();
         mixer.requestChannelNames(); // Channel names and mute status change every so often
     }
@@ -111,7 +139,7 @@ setInterval(async () => {
 // Every 125 seconds, check if there are any sockets connected. If so, we want to refresh bus information
 setInterval(async () => {
     const sockets = await io.fetchSockets();
-    if (sockets.length > 0) {
+    if (mixer && sockets.length > 0) {
         mixer.requestBusNames();
     }
 }, 125000);
@@ -123,7 +151,7 @@ server.listen(httpPort, () => {
     .flat()
     .filter((iface: any) => iface.family === 'IPv4')
     .filter((iface: any) => iface.address !== '127.0.0.1')
-    .map((iface: any) => `http://${iface.address}:3000`);
+    .map((iface: any) => `http://${iface.address}:${httpPort}`);
   logger.warn(`Access this application via browser at: \n${availableUris.join(' OR \n')}`);
   if (process.env.IS_DOCKER === '1') {
     logger.warn('This application is running in a Docker container. You will need to forward the port to your host machine.');

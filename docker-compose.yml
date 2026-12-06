@@ -8,12 +8,14 @@ services:
       target: prod
     ports:
       - '3000:3000'
+      - '57122:57122/udp' # WING meter data
     volumes:
       - './config.json:/root/behringer-remote.json'
     environment:
       NODE_ENV: production
       LOGGER_LEVEL: debug
       IS_DOCKER: "1"
+      WING_METER_PORT: "57122"
   # behringer_remote_dev:
   #   restart: always
   #   build:

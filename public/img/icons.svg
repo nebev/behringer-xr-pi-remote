@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Simple line icons for channel / bus types. Drawn with currentColor; 24x24 grid. -->
+  <symbol id="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="2" width="6" height="12" rx="3"/>
+    <path d="M5 11a7 7 0 0 0 14 0"/>
+    <path d="M12 18v4M8 22h8"/>
+  </symbol>
+  <symbol id="kick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <circle cx="12" cy="12" r="3.5"/>
+    <path d="M5 21l2-3M19 21l-2-3"/>
+  </symbol>
+  <symbol id="drum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="10" rx="8" ry="3"/>
+    <path d="M4 10v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/>
+    <path d="M9 2l3 7M17 3l-4 6"/>
+  </symbol>
+  <symbol id="cymbal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 11c3-2.5 6.5-3 10-3s7 .5 10 3c-3 1-6.5 1.5-10 1.5S5 12 2 11z"/>
+    <path d="M12 5v3M12 12.5V22M8 22h8"/>
+  </symbol>
+  <symbol id="guitar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.5 10.5L21 3"/>
+    <path d="M19 2l3 3"/>
+    <path d="M10 8.5c-1-1-3.5-1-5 .5S3 13 4 14l-1.5 2.5c-.5 1 0 2.5 1 3.5s2.5 1.5 3.5 1L9.5 19.5c1 1 4 .5 5.5-1s1.5-4 .5-5l-1-1"/>
+    <circle cx="9.5" cy="14.5" r="1.5"/>
+  </symbol>
+  <symbol id="acoustic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 10L21 3"/>
+    <path d="M19 2l3 3"/>
+    <path d="M11 7c-2-1-5-.5-6.5 1S3 11.5 4 13.5c-2 1.5-2.5 4 -.5 6s4.5 1.5 6-.5c2 1 4.5.5 6-1s2-4.5 1-6.5"/>
+    <circle cx="10" cy="14" r="2"/>
+  </symbol>
+  <symbol id="bass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.5 11.5L22 2"/>
+    <path d="M18.5 3.5l2 2M16.5 5.5l2 2"/>
+    <path d="M9.5 9.5c-1.5-.5-4 0-5.5 1.5s-2 4.5-.5 6.5l3 3c2 1.5 5 1 6.5-.5s2-4 1.5-5.5"/>
+    <path d="M7 16l2-2"/>
+  </symbol>
+  <symbol id="brass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 12h12l6-5v10l-6-5"/>
+    <path d="M5 12v5h7v-5M8 12V9M10.5 12V9"/>
+  </symbol>
+  <symbol id="keys" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="5" width="20" height="14" rx="2"/>
+    <path d="M7 19v-5M12 19v-5M17 19v-5"/>
+    <path d="M6 5v9h2V5M11 5v9h2V5M16 5v9h2V5" fill="currentColor" stroke-width="1"/>
+  </symbol>
+  <symbol id="iem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+    <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+  </symbol>
+  <symbol id="fx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>
+  </symbol>
+  <symbol id="generic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18V5l12-2v13"/>
+    <circle cx="6" cy="18" r="3"/>
+    <circle cx="18" cy="16" r="3"/>
+  </symbol>
+  <symbol id="fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>
+  </symbol>
+  <symbol id="back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 18l-6-6 6-6"/>
+  </symbol>
+</svg>

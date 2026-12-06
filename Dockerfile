@@ -1,15 +1,14 @@
-FROM node:18-alpine as prod
+FROM oven/bun:1.4-alpine AS prod
 WORKDIR /behringer-remote
-COPY *.* /behringer-remote/
-COPY src /behringer-remote/src
-COPY public /behringer-remote/public
-COPY scripts /behringer-remote/scripts
-RUN yarn
-ENTRYPOINT [ "yarn", "start" ]
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
+COPY src ./src
+COPY public ./public
+ENTRYPOINT [ "bun", "src/index.ts" ]
 
 # Development image - Things get mounted rather than copied
-FROM node:18-alpine as dev
+FROM oven/bun:1.4-alpine AS dev
 WORKDIR /behringer-remote
-COPY *.* /behringer-remote/
-RUN yarn
-ENTRYPOINT [ "yarn", "dev" ]
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+ENTRYPOINT [ "bun", "--watch", "src/index.ts" ]
